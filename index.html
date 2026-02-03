@@ -80,6 +80,38 @@
             border-color: var(--color-amber);
             color: var(--color-amber);
         }
+
+        /* Full Article Styling */
+        .dossier-text h2, .dossier-text h3 {
+            font-family: 'Special Elite', cursive;
+            color: var(--color-amber);
+            margin-top: 1.5rem;
+            margin-bottom: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            font-size: 1.1rem;
+            border-bottom: 1px solid #333;
+            padding-bottom: 0.25rem;
+        }
+        
+        .dossier-text p {
+            margin-bottom: 1.25rem;
+            line-height: 1.7;
+            color: #ccc;
+            font-size: 1.05rem;
+        }
+
+        .redacted-block {
+            background-color: #000;
+            color: #000;
+            padding: 0 4px;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+
+        .redacted-block:hover {
+            background-color: #111;
+        }
     </style>
 </head>
 <body class="min-h-screen selection:bg-amber-900 selection:text-white">
@@ -156,8 +188,13 @@
         const DATA_SOURCES = {
             abyssal: {
                 title: "Abyssal Beings",
-                desc: "Leviathans of the lightless pressure zones.",
-                entities: ["Giant squid", "Goblin shark", "Colossal squid", "Deep sea gigantism", "Megalodon", "Oarfish", "Frilled shark", "Vampire squid", "Bigfin squid", "Black swallower", "Siphonophorae", "Barreleye"]
+                desc: "Leviathans of the deep, space-born entities, and lightless inhabitants.",
+                entities: [
+                    "Giant squid", "Mothman", "Flatwoods monster", "Jersey Devil", 
+                    "Thunderbird (mythology)", "Colossal squid", "Megalodon", "Olgoi-Khorkhoi", 
+                    "Ningen (folklore)", "Black-eyed children", "Beast of Bray Road", "Atmospheric beast",
+                    "Rod (optical phenomenon)", "Chupacabra", "Bigfoot", "Loch Ness Monster"
+                ]
             },
             places: {
                 title: "Forbidden Places",
@@ -205,7 +242,7 @@
 
         async function openCategory(categoryKey) {
             state.currentCategory = categoryKey;
-            state.loadedCounts[categoryKey] = 0; // Reset count on re-open
+            state.loadedCounts[categoryKey] = 0; 
             
             document.getElementById('category-view').classList.add('hidden');
             document.getElementById('archive-view').classList.remove('hidden');
@@ -237,7 +274,6 @@
             const end = start + state.batchSize;
             const entitiesToLoad = DATA_SOURCES[catKey].entities.slice(start, end);
 
-            // Infinite logic: If we run out of predefined entities, we "hallucinate" more using Wikipedia Search
             if (entitiesToLoad.length === 0) {
                 const searchResults = await fetchMoreRelated(DATA_SOURCES[catKey].title);
                 entitiesToLoad.push(...searchResults);
@@ -260,19 +296,18 @@
             showToast(`Loaded ${entitiesToLoad.length} additional dossiers`);
         }
 
-        // Wikipedia Search API to find related "infinite" content
         async function fetchMoreRelated(topic) {
             try {
-                const res = await fetch(`${WIKI_API_BASE}&list=search&srsearch=${encodeURIComponent(topic + " mystery unexplained")}&srlimit=5`);
+                const res = await fetch(`${WIKI_API_BASE}&list=search&srsearch=${encodeURIComponent(topic + " mystery unexplained unknown")}&srlimit=5`);
                 const data = await res.json();
                 return data.query.search.map(s => s.title);
             } catch (e) {
-                return ["The Bloop", "Marfa lights"]; // Fallbacks
+                return ["Varginha UFO incident", "Mothman"]; 
             }
         }
 
         async function fetchWikiData(title) {
-            if (state.cache[title]) return state.cache[title];
+            if (state.cache[title] && state.cache[title].summary) return state.cache[title];
 
             try {
                 const [summaryRes, imageRes] = await Promise.all([
@@ -296,7 +331,7 @@
                     id: pageId
                 };
 
-                state.cache[title] = processed;
+                state.cache[title] = { ...state.cache[title], ...processed };
                 localStorage.setItem('dossier_cache', JSON.stringify(state.cache));
                 return processed;
             } catch (error) {
@@ -327,41 +362,75 @@
             `;
         }
 
-        function backToCategories() {
-            document.getElementById('category-view').classList.remove('hidden');
-            document.getElementById('archive-view').classList.add('hidden');
-            state.currentCategory = null;
+        async function fetchFullContent(title) {
+            try {
+                // Fetch full sections and extracts
+                const res = await fetch(`${WIKI_API_BASE}&prop=extracts&titles=${encodeURIComponent(title)}`);
+                const data = await res.json();
+                const pageId = Object.keys(data.query.pages)[0];
+                let html = data.query.pages[pageId].extract;
+
+                if (!html) return "<p>Record corrupted. Could not retrieve full dossier data.</p>";
+
+                // Obfuscation Layer: Strip Wikipedia and external footprints
+                html = html.replace(/Wikipedia/gi, "The Obsidian Dossier");
+                html = html.replace(/\[\d+\]/g, '<span class="redacted-block">[REDACTED]</span>');
+                html = html.replace(/External links/gi, "Observed Affiliations");
+                html = html.replace(/References/gi, "Source Verification");
+                html = html.replace(/edit/gi, "");
+                html = html.replace(/Further reading/gi, "Related Dossiers");
+                html = html.replace(/<a [^>]*>([^<]+)<\/a>/gi, '$1'); // Remove all links but keep text
+
+                return html;
+            } catch (e) {
+                return "<p>Decrypt failure. Connection to the main archive server timed out.</p>";
+            }
         }
 
-        function readFull(encodedTitle) {
+        async function readFull(encodedTitle) {
             const title = decodeURIComponent(encodedTitle);
             const data = state.cache[title];
             if (!data) return;
 
             const modal = document.getElementById('reader-modal');
             const content = document.getElementById('reader-content');
-            
+
+            // Show loading placeholder
+            content.innerHTML = `
+                <div class="flex flex-col items-center justify-center py-20">
+                    <div class="animate-spin h-10 w-10 border-4 border-amber-600 border-t-transparent rounded-full mb-4"></div>
+                    <p class="font-typewriter text-stone-500 uppercase tracking-widest animate-pulse">Decrypting File...</p>
+                </div>
+            `;
+            modal.classList.remove('hidden');
+            document.body.style.overflow = 'hidden';
+
+            // Get full content
+            let fullText = data.fullContent || await fetchFullContent(title);
+            state.cache[title].fullContent = fullText;
+            localStorage.setItem('dossier_cache', JSON.stringify(state.cache));
+
             content.innerHTML = `
                 <div class="mb-8">
                     <span class="text-amber-600 text-xs font-typewriter tracking-widest uppercase">Classified Subject</span>
                     <h2 class="text-4xl font-typewriter text-stone-100 mt-2">${data.title}</h2>
+                    <div class="mt-4 flex gap-4 text-[10px] text-stone-500 font-typewriter uppercase tracking-tighter">
+                        <span>Archive ID: DOS-${Math.floor(Math.random()*10000)}</span>
+                        <span>Clearance: Level 5</span>
+                        <span>Status: Active Investigation</span>
+                    </div>
                 </div>
-                <img src="${data.image}" class="w-full h-64 object-cover mb-8 border border-stone-800 grayscale">
-                <div class="prose prose-invert max-w-none">
-                    <p class="text-stone-300 leading-relaxed first-letter:text-5xl first-letter:font-typewriter first-letter:mr-3 first-letter:float-left first-letter:text-amber-600">
-                        ${data.summary}
-                    </p>
+                <img src="${data.image}" class="w-full h-64 object-cover mb-8 border border-stone-800 grayscale shadow-inner">
+                <div class="dossier-text">
+                    ${fullText}
                 </div>
                 <div class="mt-12 pt-8 border-t border-stone-800 flex justify-between items-center">
-                    <p class="text-[10px] text-stone-600 font-typewriter uppercase tracking-tighter">Status: Unexplained / End of File</p>
+                    <p class="text-[10px] text-stone-600 font-typewriter uppercase tracking-tighter">Data Stream Secured | End of Record</p>
                     <button onclick="toggleFavorite('${encodeURIComponent(data.title)}')" class="text-sm font-typewriter text-stone-400 hover:text-amber-500">
-                        Archive File
+                        Archive Dossier
                     </button>
                 </div>
             `;
-
-            modal.classList.remove('hidden');
-            document.body.style.overflow = 'hidden';
         }
 
         function closeReader() {
@@ -406,7 +475,7 @@
             const cat = DATA_SOURCES[keys[Math.floor(Math.random() * keys.length)]];
             const entity = cat.entities[Math.floor(Math.random() * cat.entities.length)];
             
-            showToast("Manifesting Random Subject...");
+            showToast("Searching Deep Archives...");
             const data = await fetchWikiData(entity);
             readFull(encodeURIComponent(data.title));
         }
@@ -422,3 +491,4 @@
     </script>
 </body>
 </html>
+
