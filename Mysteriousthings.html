@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Obsidian Dossier | Unexplained Archive</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:wght@300;400;700&family=Special+Elite&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --color-obsidian: #0a0a0c;
+            --color-stone: #1a1a1e;
+            --color-amber: #d97706;
+            --color-gold: #fbbf24;
+        }
+
+        body {
+            background-color: var(--color-obsidian);
+            color: #d1d5db;
+            font-family: 'Crimson Pro', serif;
+            overflow-x: hidden;
+        }
+
+        .font-typewriter { font-family: 'Special Elite', cursive; }
+
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: #0a0a0c; }
+        ::-webkit-scrollbar-thumb { background: #333; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--color-amber); }
+
+        .bg-vignette {
+            background: radial-gradient(circle, transparent 20%, rgba(0,0,0,0.8) 100%);
+        }
+
+        .card-glow:hover {
+            box-shadow: 0 0 25px rgba(217, 119, 6, 0.2);
+            border-color: var(--color-amber);
+            transform: translateY(-4px);
+        }
+
+        .portal-gradient {
+            background: linear-gradient(135deg, #1a1a1e 0%, #0a0a0c 100%);
+        }
+
+        .typewriter-fade {
+            animation: fadeIn 1.5s ease-out forwards;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .skeleton {
+            background: linear-gradient(90deg, #1a1a1e 25%, #2a2a2e 50%, #1a1a1e 75%);
+            background-size: 200% 100%;
+            animation: loading 1.5s infinite;
+        }
+
+        @keyframes loading {
+            0% { background-position: 200% 0; }
+            100% { background-position: -200% 0; }
+        }
+
+        .reader-overlay {
+            backdrop-filter: blur(8px);
+            background: rgba(10, 10, 12, 0.85);
+        }
+
+        .dossier-border {
+            border: 1px solid rgba(217, 119, 6, 0.3);
+        }
+
+        .load-more-btn {
+            background: linear-gradient(to bottom, #1a1a1e, #0a0a0c);
+            border: 1px dashed #444;
+        }
+        
+        .load-more-btn:hover {
+            border-color: var(--color-amber);
+            color: var(--color-amber);
+        }
+    </style>
+</head>
+<body class="min-h-screen selection:bg-amber-900 selection:text-white">
+
+    <div class="fixed inset-0 pointer-events-none bg-vignette z-10"></div>
+    <div class="fixed inset-0 opacity-10 pointer-events-none" style="background-image: url('https://www.transparenttextures.com/patterns/dark-leather.png');"></div>
+
+    <header class="relative z-20 pt-12 pb-8 px-6 text-center">
+        <h1 class="font-typewriter text-3xl md:text-5xl text-amber-600 tracking-tighter mb-2 typewriter-fade">THE OBSIDIAN DOSSIER</h1>
+        <p class="text-stone-500 italic text-sm md:text-base tracking-widest uppercase">Archive of the Unexplained & Forgotten</p>
+        
+        <div class="mt-8 flex justify-center gap-4">
+            <button onclick="showFavorites()" class="px-4 py-2 border border-stone-700 rounded-full hover:border-amber-600 transition text-xs font-typewriter uppercase tracking-widest text-stone-400">
+                ★ Saved Archives
+            </button>
+            <button onclick="randomMystery()" class="px-4 py-2 border border-stone-700 rounded-full hover:border-amber-600 transition text-xs font-typewriter uppercase tracking-widest text-stone-400">
+                Randomize
+            </button>
+        </div>
+    </header>
+
+    <main id="app" class="relative z-20 max-w-6xl mx-auto px-6 pb-20">
+        
+        <section id="category-view" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mt-12">
+            <!-- Portals injected by JS -->
+        </section>
+
+        <section id="archive-view" class="hidden">
+            <div class="flex items-center justify-between mb-10">
+                <div class="flex items-center gap-4">
+                    <button onclick="backToCategories()" class="p-2 text-amber-600 hover:text-amber-400 transition">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+                        </svg>
+                    </button>
+                    <div>
+                        <h2 id="current-category-title" class="font-typewriter text-2xl text-stone-200 uppercase tracking-widest"></h2>
+                        <p class="text-xs text-stone-500 uppercase tracking-tighter">Classified Records</p>
+                    </div>
+                </div>
+            </div>
+            
+            <div id="archive-grid" class="space-y-6">
+                <!-- Records injected by JS -->
+            </div>
+
+            <div id="load-more-container" class="mt-12 flex justify-center">
+                <button id="load-more-trigger" onclick="loadMoreRecords()" class="load-more-btn w-full py-6 font-typewriter uppercase tracking-widest text-sm text-stone-500 hover:text-amber-500 transition-all flex items-center justify-center gap-3">
+                    <span id="load-more-text">Request More Records</span>
+                    <div id="load-more-spinner" class="hidden animate-spin h-4 w-4 border-2 border-amber-600 border-t-transparent rounded-full"></div>
+                </button>
+            </div>
+        </section>
+    </main>
+
+    <div id="reader-modal" class="fixed inset-0 z-50 hidden reader-overlay flex items-center justify-center p-4 md:p-10">
+        <div class="bg-stone-900 w-full max-w-3xl max-h-[90vh] overflow-y-auto dossier-border rounded-sm shadow-2xl relative">
+            <button onclick="closeReader()" class="absolute top-4 right-4 text-stone-500 hover:text-white z-10">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+            </button>
+            <div id="reader-content" class="p-8 md:p-12">
+                <!-- Content injected by JS -->
+            </div>
+        </div>
+    </div>
+
+    <div id="toast" class="fixed bottom-10 left-1/2 transform -translate-x-1/2 z-[60] bg-amber-900 text-amber-100 px-6 py-3 rounded-full text-sm font-typewriter tracking-widest opacity-0 transition-opacity pointer-events-none border border-amber-600">
+        Archive Updated
+    </div>
+
+    <script>
+        const DATA_SOURCES = {
+            abyssal: {
+                title: "Abyssal Beings",
+                desc: "Leviathans of the lightless pressure zones.",
+                entities: ["Giant squid", "Goblin shark", "Colossal squid", "Deep sea gigantism", "Megalodon", "Oarfish", "Frilled shark", "Vampire squid", "Bigfin squid", "Black swallower", "Siphonophorae", "Barreleye"]
+            },
+            places: {
+                title: "Forbidden Places",
+                desc: "Geographies of abandonment and isolation.",
+                entities: ["Chernobyl Exclusion Zone", "Hashima Island", "Aokigahara", "Poveglia", "North Sentinel Island", "Centralia, Pennsylvania", "Varosha, Cyprus", "Pluto's Gate", "Snake Island (Brazil)", "Surtsey", "Ise Grand Shrine", "Bhangarh Fort"]
+            },
+            civilizations: {
+                title: "Lost Civilizations",
+                desc: "The architecture of forgotten epochs.",
+                entities: ["Göbekli Tepe", "Indus Valley Civilisation", "Easter Island", "Mohenjo-daro", "Atlantis", "Nan Madol", "Tartessos", "Puebloans", "Olmec", "Aksumite Empire", "Cahokia", "Skara Brae"]
+            },
+            phenomena: {
+                title: "Unexplained Phenomena",
+                desc: "Violations of known physical laws.",
+                entities: ["Shadow person", "The Bloop", "Ball lightning", "Time slip", "Marfa lights", "Wow! signal", "Tunguska event", "Hessdalen lights", "Naga fireballs", "Paulding Light", "Min Min light", "Green flash"]
+            }
+        };
+
+        const WIKI_API_BASE = "https://en.wikipedia.org/w/api.php?action=query&format=json&origin=*";
+        
+        const state = {
+            currentCategory: null,
+            favorites: JSON.parse(localStorage.getItem('dossier_favs') || '[]'),
+            cache: JSON.parse(localStorage.getItem('dossier_cache') || '{}'),
+            loadedCounts: { abyssal: 0, places: 0, civilizations: 0, phenomena: 0 },
+            batchSize: 4
+        };
+
+        function init() {
+            renderCategoryPortals();
+        }
+
+        function renderCategoryPortals() {
+            const container = document.getElementById('category-view');
+            container.innerHTML = Object.entries(DATA_SOURCES).map(([key, cat]) => `
+                <div onclick="openCategory('${key}')" class="portal-gradient p-8 rounded-lg border border-stone-800 card-glow cursor-pointer transition-all flex flex-col items-center text-center group">
+                    <div class="w-16 h-16 mb-6 flex items-center justify-center border border-stone-700 rounded-full group-hover:border-amber-500 transition-colors">
+                        <span class="text-2xl text-amber-600">※</span>
+                    </div>
+                    <h3 class="font-typewriter text-amber-100 text-lg mb-2 uppercase tracking-widest">${cat.title}</h3>
+                    <p class="text-stone-500 text-xs leading-relaxed italic">${cat.desc}</p>
+                </div>
+            `).join('');
+        }
+
+        async function openCategory(categoryKey) {
+            state.currentCategory = categoryKey;
+            state.loadedCounts[categoryKey] = 0; // Reset count on re-open
+            
+            document.getElementById('category-view').classList.add('hidden');
+            document.getElementById('archive-view').classList.remove('hidden');
+            document.getElementById('load-more-container').classList.remove('hidden');
+            
+            const category = DATA_SOURCES[categoryKey];
+            document.getElementById('current-category-title').innerText = category.title;
+            
+            const grid = document.getElementById('archive-grid');
+            grid.innerHTML = ''; 
+
+            await loadMoreRecords();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        async function loadMoreRecords() {
+            const catKey = state.currentCategory;
+            if (!catKey) return;
+
+            const trigger = document.getElementById('load-more-trigger');
+            const spinner = document.getElementById('load-more-spinner');
+            const text = document.getElementById('load-more-text');
+
+            trigger.disabled = true;
+            spinner.classList.remove('hidden');
+            text.innerText = "Accessing Neural Network...";
+
+            const start = state.loadedCounts[catKey];
+            const end = start + state.batchSize;
+            const entitiesToLoad = DATA_SOURCES[catKey].entities.slice(start, end);
+
+            // Infinite logic: If we run out of predefined entities, we "hallucinate" more using Wikipedia Search
+            if (entitiesToLoad.length === 0) {
+                const searchResults = await fetchMoreRelated(DATA_SOURCES[catKey].title);
+                entitiesToLoad.push(...searchResults);
+            }
+
+            const results = await Promise.all(entitiesToLoad.map(name => fetchWikiData(name)));
+            const grid = document.getElementById('archive-grid');
+            
+            results.forEach(data => {
+                const div = document.createElement('div');
+                div.innerHTML = renderRecordCard(data);
+                grid.appendChild(div.firstElementChild);
+            });
+
+            state.loadedCounts[catKey] += entitiesToLoad.length;
+            
+            trigger.disabled = false;
+            spinner.classList.add('hidden');
+            text.innerText = "Request More Records";
+            showToast(`Loaded ${entitiesToLoad.length} additional dossiers`);
+        }
+
+        // Wikipedia Search API to find related "infinite" content
+        async function fetchMoreRelated(topic) {
+            try {
+                const res = await fetch(`${WIKI_API_BASE}&list=search&srsearch=${encodeURIComponent(topic + " mystery unexplained")}&srlimit=5`);
+                const data = await res.json();
+                return data.query.search.map(s => s.title);
+            } catch (e) {
+                return ["The Bloop", "Marfa lights"]; // Fallbacks
+            }
+        }
+
+        async function fetchWikiData(title) {
+            if (state.cache[title]) return state.cache[title];
+
+            try {
+                const [summaryRes, imageRes] = await Promise.all([
+                    fetch(`${WIKI_API_BASE}&prop=extracts&exintro&explaintext&titles=${encodeURIComponent(title)}`),
+                    fetch(`${WIKI_API_BASE}&prop=pageimages&pithumbsize=600&titles=${encodeURIComponent(title)}`)
+                ]);
+
+                const summaryData = await summaryRes.json();
+                const imageData = await imageRes.json();
+
+                const pageId = Object.keys(summaryData.query.pages)[0];
+                const page = summaryData.query.pages[pageId];
+                
+                const imagePageId = Object.keys(imageData.query.pages)[0];
+                const thumb = imageData.query.pages[imagePageId].thumbnail?.source;
+
+                const processed = {
+                    title: page.title || title,
+                    summary: page.extract || "Record contains encrypted or damaged text. Summary unavailable.",
+                    image: thumb || "https://images.unsplash.com/photo-1478720568477-152d9b164e26?auto=format&fit=crop&q=80&w=800",
+                    id: pageId
+                };
+
+                state.cache[title] = processed;
+                localStorage.setItem('dossier_cache', JSON.stringify(state.cache));
+                return processed;
+            } catch (error) {
+                return { title, summary: "Archive access denied.", image: "", id: Math.random() };
+            }
+        }
+
+        function renderRecordCard(data) {
+            const isFav = state.favorites.some(f => f.title === data.title);
+            return `
+                <div class="group bg-stone-900 border border-stone-800 p-4 rounded-sm flex flex-col md:flex-row gap-6 hover:border-stone-600 transition-colors animate-fade-in">
+                    <div class="w-full md:w-48 h-32 shrink-0 bg-stone-950 overflow-hidden border border-stone-800">
+                        <img src="${data.image}" alt="${data.title}" class="w-full h-full object-cover opacity-60 group-hover:opacity-100 transition-opacity grayscale hover:grayscale-0" onerror="this.src='https://images.unsplash.com/photo-1478720568477-152d9b164e26?w=400'">
+                    </div>
+                    <div class="flex-grow">
+                        <div class="flex justify-between items-start mb-2">
+                            <h4 class="font-typewriter text-xl text-stone-200 group-hover:text-amber-500 transition-colors">${data.title}</h4>
+                            <button onclick="toggleFavorite('${encodeURIComponent(data.title)}')" class="text-stone-500 hover:text-amber-500">
+                                ${isFav ? '★' : '☆'}
+                            </button>
+                        </div>
+                        <p class="text-stone-400 text-sm line-clamp-2 italic mb-4">${data.summary}</p>
+                        <button onclick="readFull('${encodeURIComponent(data.title)}')" class="text-xs font-typewriter text-amber-700 uppercase tracking-widest hover:text-amber-500 transition-colors">
+                            Access Full File →
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+
+        function backToCategories() {
+            document.getElementById('category-view').classList.remove('hidden');
+            document.getElementById('archive-view').classList.add('hidden');
+            state.currentCategory = null;
+        }
+
+        function readFull(encodedTitle) {
+            const title = decodeURIComponent(encodedTitle);
+            const data = state.cache[title];
+            if (!data) return;
+
+            const modal = document.getElementById('reader-modal');
+            const content = document.getElementById('reader-content');
+            
+            content.innerHTML = `
+                <div class="mb-8">
+                    <span class="text-amber-600 text-xs font-typewriter tracking-widest uppercase">Classified Subject</span>
+                    <h2 class="text-4xl font-typewriter text-stone-100 mt-2">${data.title}</h2>
+                </div>
+                <img src="${data.image}" class="w-full h-64 object-cover mb-8 border border-stone-800 grayscale">
+                <div class="prose prose-invert max-w-none">
+                    <p class="text-stone-300 leading-relaxed first-letter:text-5xl first-letter:font-typewriter first-letter:mr-3 first-letter:float-left first-letter:text-amber-600">
+                        ${data.summary}
+                    </p>
+                </div>
+                <div class="mt-12 pt-8 border-t border-stone-800 flex justify-between items-center">
+                    <p class="text-[10px] text-stone-600 font-typewriter uppercase tracking-tighter">Status: Unexplained / End of File</p>
+                    <button onclick="toggleFavorite('${encodeURIComponent(data.title)}')" class="text-sm font-typewriter text-stone-400 hover:text-amber-500">
+                        Archive File
+                    </button>
+                </div>
+            `;
+
+            modal.classList.remove('hidden');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeReader() {
+            document.getElementById('reader-modal').classList.add('hidden');
+            document.body.style.overflow = 'auto';
+        }
+
+        function toggleFavorite(encodedTitle) {
+            const title = decodeURIComponent(encodedTitle);
+            const data = state.cache[title];
+            
+            const index = state.favorites.findIndex(f => f.title === title);
+            if (index > -1) {
+                state.favorites.splice(index, 1);
+                showToast("Entry Declassified");
+            } else if (data) {
+                state.favorites.push(data);
+                showToast("Record Archived Locally");
+            }
+
+            localStorage.setItem('dossier_favs', JSON.stringify(state.favorites));
+            
+            if (document.getElementById('current-category-title').innerText === "Saved Archives") showFavorites();
+        }
+
+        function showFavorites() {
+            document.getElementById('category-view').classList.add('hidden');
+            document.getElementById('archive-view').classList.remove('hidden');
+            document.getElementById('load-more-container').classList.add('hidden');
+            document.getElementById('current-category-title').innerText = "Saved Archives";
+            
+            const grid = document.getElementById('archive-grid');
+            if (state.favorites.length === 0) {
+                grid.innerHTML = `<div class="text-center py-20 text-stone-600 font-typewriter uppercase tracking-widest">The archives are empty.</div>`;
+            } else {
+                grid.innerHTML = state.favorites.map(data => renderRecordCard(data)).join('');
+            }
+        }
+
+        async function randomMystery() {
+            const keys = Object.keys(DATA_SOURCES);
+            const cat = DATA_SOURCES[keys[Math.floor(Math.random() * keys.length)]];
+            const entity = cat.entities[Math.floor(Math.random() * cat.entities.length)];
+            
+            showToast("Manifesting Random Subject...");
+            const data = await fetchWikiData(entity);
+            readFull(encodeURIComponent(data.title));
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            toast.innerText = msg;
+            toast.style.opacity = '1';
+            setTimeout(() => toast.style.opacity = '0', 2500);
+        }
+
+        init();
+    </script>
+</body>
+</html>
